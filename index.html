@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>💳 Streaming Payment Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0f0f14;
+      --surface: #1a1a24;
+      --surface2: #22222f;
+      --border: #2e2e3f;
+      --netflix: #e50914;
+      --youtube: #ff0000;
+      --disney: #113ccf;
+      --disney-light: #4f7fff;
+      --paid: #22c55e;
+      --unpaid: #ef4444;
+      --host: #f59e0b;
+      --text: #f0f0f8;
+      --muted: #8888aa;
+      --accent: #a78bfa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    header h1 span {
+      background: linear-gradient(90deg, #e50914, #a78bfa, #113ccf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    /* ── Disney Alert Banner ── */
+    .disney-alert {
+      background: linear-gradient(135deg, #0d2a8a 0%, #113ccf 60%, #1a50e8 100%);
+      border: 1px solid #4f7fff55;
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .disney-alert::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 130px; height: 130px;
+      background: radial-gradient(circle, #4f7fff44 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .disney-alert .alert-icon {
+      font-size: 2.4rem;
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+
+    .disney-alert .alert-body h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .disney-alert .alert-body p {
+      font-size: 0.88rem;
+      color: #b0c4ff;
+      margin-top: 3px;
+    }
+
+    /* ── Summary Bar ── */
+    .summary-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+      justify-content: center;
+    }
+
+    .summary-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .summary-pill .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot-paid   { background: var(--paid); }
+    .dot-unpaid { background: var(--unpaid); }
+    .dot-host   { background: var(--host); }
+
+    /* ── Member Cards Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      max-width: 1100px;
+      margin: 0 auto 40px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      position: relative;
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px #00000060;
+    }
+
+    .card.host-card {
+      border-color: #f59e0b55;
+      background: linear-gradient(135deg, #1a1a24, #201c10);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .card-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .host-badge {
+      background: #f59e0b22;
+      color: var(--host);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid #f59e0b44;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Service rows ── */
+    .services { display: flex; flex-direction: column; gap: 10px; }
+
+    .service-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+    }
+
+    .service-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .service-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+      font-family: 'Space Grotesk', sans-serif;
+      flex-shrink: 0;
+    }
+
+    .icon-netflix  { background: #1a0000; color: var(--netflix); border: 1px solid #e5091422; }
+    .icon-youtube  { background: #1a0000; color: var(--youtube); border: 1px solid #ff000022; }
+    .icon-disney   { background: #030b2a; color: var(--disney-light); border: 1px solid #113ccf33; }
+
+    .service-info { display: flex; flex-direction: column; }
+    .service-name { font-size: 0.88rem; font-weight: 600; }
+    .service-period {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .service-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .price-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ── Toggle Button ── */
+    .toggle-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Sarabun', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.paid {
+      background: #15803d22;
+      color: var(--paid);
+      border: 1px solid #22c55e44;
+    }
+
+    .toggle-btn.paid:hover  { background: #22c55e30; }
+
+    .toggle-btn.unpaid {
+      background: #7f1d1d22;
+      color: var(--unpaid);
+      border: 1px solid #ef444444;
+    }
+
+    .toggle-btn.unpaid:hover { background: #ef444430; }
+
+    .toggle-btn.host-status {
+      background: #78350f22;
+      color: var(--host);
+      border: 1px solid #f59e0b44;
+      cursor: default;
+    }
+
+    /* ── Card total ── */
+    .card-total {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-total .label { font-size: 0.82rem; color: var(--muted); }
+    .card-total .amount { font-size: 1rem; font-weight: 700; color: var(--accent); }
+
+    /* ── Summary section ── */
+    .total-section {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 28px;
+    }
+
+    .total-section h3 {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-size: 0.8rem;
+    }
+
+    .totals-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .total-item { display: flex; flex-direction: column; gap: 4px; }
+    .total-item .t-label { font-size: 0.82rem; color: var(--muted); }
+    .total-item .t-val   { font-size: 1.5rem; font-weight: 700; font-family: 'Space Grotesk', sans-serif; }
+    .total-item .t-val.green  { color: var(--paid); }
+    .total-item .t-val.red    { color: var(--unpaid); }
+    .total-item .t-val.purple { color: var(--accent); }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2a2a3a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media(max-width: 520px) {
+      header h1 { font-size: 1.4rem; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>💳 <span>Streaming</span> Payment Tracker</h1>
+  <p>ติดตามการจ่ายค่า Netflix · YouTube · Disney+</p>
+</header>
+
+<!-- Disney Alert -->
+<div class="disney-alert" style="max-width:1100px;margin:0 auto 36px;">
+  <div class="alert-icon">🔔</div>
+  <div class="alert-body">
+    <h2>แจ้งเตือน: Disney Plus รอบถัดไป</h2>
+    <p>กรุณาตรวจสอบและจัดการค่า Disney+ สำหรับรอบบิลใหม่ — ยังไม่มีข้อมูลยอดชำระ</p>
+  </div>
+</div>
+
+<!-- Summary pills -->
+<div class="summary-bar" id="summaryBar"></div>
+
+<!-- Cards -->
+<div class="grid" id="cardsGrid"></div>
+
+<!-- Totals -->
+<div class="total-section">
+  <h3>สรุปยอดรวม</h3>
+  <div class="totals-row" id="totalsRow"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // ── Data ──────────────────────────────────────────────────────────────
+  const members = [
+    {
+      name: "พี่กอล์ฟ",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 150, period: "ก.ค. - ธ.ค. 69", paid: true },
+        { id: "youtube",  label: "YouTube",  price: 150, period: "ก.ค. - ธ.ค. 69", paid: true, sharedPrice: true },
+      ],
+      isHost: false,
+      note: "จ่ายราย 6 เดือน",
+    },
+    {
+      name: "พี่เก่ง",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 150, period: "ก.ค. - ธ.ค. 69", paid: true },
+        { id: "youtube",  label: "YouTube",  price: 150, period: "ก.ค. - ธ.ค. 69", paid: true, sharedPrice: true },
+      ],
+      isHost: false,
+      note: "จ่ายราย 6 เดือน",
+    },
+    {
+      name: "พี่จ๊ะโอ๋",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 100, period: "ก.ค. - ธ.ค. 69", paid: true },
+      ],
+      isHost: false,
+      note: "จ่ายราย 6 เดือน",
+    },
+    {
+      name: "โบ๊ท",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 150, period: "ก.ค. - ก.ค. 69", paid: true },
+        { id: "youtube",  label: "YouTube",  price: 150, period: "ก.ค. - ก.ค. 69", paid: true, sharedPrice: true },
+      ],
+      isHost: false,
+      note: "จ่ายราย 3 เดือน",
+    },
+    {
+      name: "เป้",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 150, period: "", paid: false },
+        { id: "youtube",  label: "YouTube",  price: 150, period: "", paid: false, sharedPrice: true },
+      ],
+      isHost: false,
+      note: "",
+    },
+    {
+      name: "บี",
+      services: [
+        { id: "netflix",  label: "Netflix",  price: 150, period: "", paid: false },
+        { id: "youtube",  label: "YouTube",  price: 150, period: "", paid: false, sharedPrice: true },
+      ],
+      isHost: true,
+      note: "Host",
+    },
+    {
+      name: "โอม",
+      services: [
+        { id: "youtube",  label: "YouTube",  price: 50,  period: "", paid: false },
+      ],
+      isHost: false,
+      note: "",
+    },
+  ];
+
+  // ── State (from localStorage) ────────────────────────────────────────
+  function loadState() {
+    try {
+      const s = localStorage.getItem("streaming_tracker_v2");
+      return s ? JSON.parse(s) : {};
+    } catch { return {}; }
+  }
+
+  function saveState(state) {
+    localStorage.setItem("streaming_tracker_v2", JSON.stringify(state));
+  }
+
+  // Merge initial paid flags with saved overrides
+  let state = loadState();
+
+  // Initialise state from default data if not yet stored
+  members.forEach((m, mi) => {
+    if (!state[mi]) state[mi] = {};
+    m.services.forEach((s, si) => {
+      if (state[mi][si] === undefined) state[mi][si] = s.paid;
+    });
+  });
+  saveState(state);
+
+  // ── Render ───────────────────────────────────────────────────────────
+  function serviceIcon(id) {
+    if (id === "netflix") return { cls: "icon-netflix", label: "N" };
+    if (id === "youtube") return { cls: "icon-youtube", label: "▶" };
+    if (id === "disney")  return { cls: "icon-disney",  label: "D+" };
+    return { cls: "", label: "?" };
+  }
+
+  function render() {
+    const grid = document.getElementById("cardsGrid");
+    grid.innerHTML = "";
+
+    let totalPaid = 0, totalUnpaid = 0, paidCount = 0, unpaidCount = 0;
+
+    members.forEach((m, mi) => {
+      const card = document.createElement("div");
+      card.className = "card" + (m.isHost ? " host-card" : "");
+
+      let cardTotal = 0;
+      let servicesHTML = "";
+
+      m.services.forEach((s, si) => {
+        const isPaid = state[mi][si];
+        if (isPaid) { totalPaid += s.price; paidCount++; }
+        else        { totalUnpaid += s.price; unpaidCount++; }
+        cardTotal += s.price;
+
+        const icon = serviceIcon(s.id);
+        const periodText = s.period ? `📅 ${s.period}` : (m.note ? m.note : "ยังไม่ระบุรอบ");
+
+        let btnHTML;
+        if (m.isHost) {
+          btnHTML = `<button class="toggle-btn host-status">Host ✦</button>`;
+        } else {
+          btnHTML = `<button class="toggle-btn ${isPaid ? 'paid' : 'unpaid'}"
+            onclick="togglePaid(${mi},${si},event)">
+            ${isPaid ? '✓ จ่ายแล้ว' : '✗ ยังไม่จ่าย'}
+          </button>`;
+        }
+
+        servicesHTML += `
+          <div class="service-row">
+            <div class="service-left">
+              <div class="service-icon ${icon.cls}">${icon.label}</div>
+              <div class="service-info">
+                <span class="service-name">${s.label}</span>
+                <span class="service-period">${periodText}</span>
+              </div>
+            </div>
+            <div class="service-right">
+              <span class="price-label">฿${s.price.toLocaleString()}</span>
+              ${btnHTML}
+            </div>
+          </div>`;
+      });
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="card-name">${m.name}</span>
+          ${m.isHost ? '<span class="host-badge">HOST</span>' : ''}
+        </div>
+        <div class="services">${servicesHTML}</div>
+        <div class="card-total">
+          <span class="label">รวม / คน</span>
+          <span class="amount">฿${cardTotal.toLocaleString()}</span>
+        </div>`;
+
+      grid.appendChild(card);
+    });
+
+    // Summary pills
+    const bar = document.getElementById("summaryBar");
+    bar.innerHTML = `
+      <div class="summary-pill"><span class="dot dot-paid"></span>${paidCount} รายการจ่ายแล้ว</div>
+      <div class="summary-pill"><span class="dot dot-unpaid"></span>${unpaidCount} รายการค้างชำระ</div>
+      <div class="summary-pill"><span class="dot dot-host"></span>1 Host</div>
+    `;
+
+    // Totals
+    const tr = document.getElementById("totalsRow");
+    tr.innerHTML = `
+      <div class="total-item">
+        <span class="t-label">ยอดรับแล้ว</span>
+        <span class="t-val green">฿${totalPaid.toLocaleString()}</span>
+      </div>
+      <div class="total-item">
+        <span class="t-label">ยอดค้างชำระ</span>
+        <span class="t-val red">฿${totalUnpaid.toLocaleString()}</span>
+      </div>
+      <div class="total-item">
+        <span class="t-label">รวมทั้งหมด</span>
+        <span class="t-val purple">฿${(totalPaid + totalUnpaid).toLocaleString()}</span>
+      </div>
+    `;
+  }
+
+  function togglePaid(mi, si, e) {
+    e.stopPropagation();
+    state[mi][si] = !state[mi][si];
+    saveState(state);
+    render();
+    showToast(state[mi][si] ? "✓ บันทึก: จ่ายแล้ว" : "✗ บันทึก: ยังไม่จ่าย");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  render();
+</script>
+</body>
+</html>
